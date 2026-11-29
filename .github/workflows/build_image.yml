@@ -30,6 +30,11 @@ on:
           Must be defined in the Dockerfile
         type: string
         required: false
+      additional_image_tags:
+        description: |
+          Optional additional tags (space or comma separated) under which the image is published, for example "latest" in addition to version.
+        type: string
+        required: false
     outputs:
       image_name:
         description: Image name (including registry, excluding tag) under which the built image was published
@@ -72,12 +77,12 @@ jobs:
           else
             NAME="${{ inputs.image_base_name }}"
           fi
-          
+
           # add image_name_suffix if one is given
           if [[ ! -z "${{ inputs.image_name_suffix }}" ]]; then
             NAME="$NAME-${{ inputs.image_name_suffix }}"
           fi
-          
+
           # ensure name is lowercase: https://www.gnu.org/software/bash/manual/html_node/Shell-Parameter-Expansion.html
           echo "image_name=$NAME" >> $GITHUB_OUTPUT 
           echo "BUILD_IMAGE_NAME=${NAME,,}" >> $GITHUB_ENV
@@ -103,13 +108,27 @@ jobs:
             echo "image_tag=${{ inputs.image_tag }}" >> $GITHUB_OUTPUT
             echo "BUILD_IMAGE_TAG=${{ inputs.image_tag }}" >> $GITHUB_ENV
           fi
+      - name: calculate tag list
+        id: calc_tags
+        shell: bash
+        env:
+          ADDITIONAL_TAGS: ${{ inputs.additional_image_tags }}
+        run: |
+          {
+            echo "tags<<EOF"
+            echo "${{ inputs.image_registry }}/${BUILD_IMAGE_NAME}:${BUILD_IMAGE_TAG}"
+            for t in ${ADDITIONAL_TAGS//,/ }; do
+              echo "${{ inputs.image_registry }}/${BUILD_IMAGE_NAME}:${t}"
+            done
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
       - uses: docker/build-push-action@v3
         id: build_and_push
         with:
           push: true
           target: ${{ inputs.build_target }}
           tags: |
-            ${{ inputs.image_registry }}/${{ env.BUILD_IMAGE_NAME }}:${{ env.BUILD_IMAGE_TAG }}
+            ${{ steps.calc_tags.outputs.tags }}
           labels: |
             org.opencontainers.image.title=${{ github.repository }}
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
