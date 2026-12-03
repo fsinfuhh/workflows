@@ -108,6 +108,20 @@ jobs:
             echo "image_tag=${{ inputs.image_tag }}" >> $GITHUB_OUTPUT
             echo "BUILD_IMAGE_TAG=${{ inputs.image_tag }}" >> $GITHUB_ENV
           fi
+      - name: calculate tag list
+        id: calc_tags
+        shell: bash
+        env:
+          ADDITIONAL_TAGS: ${{ inputs.additional_image_tags }}
+        run: |
+          {
+            echo "tags<<EOF"
+            echo "${{ inputs.image_registry }}/${BUILD_IMAGE_NAME}:${BUILD_IMAGE_TAG}"
+            for t in ${ADDITIONAL_TAGS//,/ }; do
+              echo "${{ inputs.image_registry }}/${BUILD_IMAGE_NAME}:${t}"
+            done
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
       - uses: docker/build-push-action@v7
         id: build_and_push
         with:
