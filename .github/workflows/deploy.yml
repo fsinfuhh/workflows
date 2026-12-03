@@ -52,7 +52,7 @@ jobs:
           else
             NAME="${{ inputs.image_name }}"
           fi
-          
+
           # ensure name is lowercase: https://www.gnu.org/software/bash/manual/html_node/Shell-Parameter-Expansion.html
           echo "DEPLOY_IMAGE_NAME=${NAME,,}" >> $GITHUB_ENV
 
